@@ -1,0 +1,207 @@
+// ---------- reveal on scroll ----------
+const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+    });
+}, { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+// ---------- commission form → opens an email draft ----------
+const EMAIL = 'you@example.com';   // ← put your commission email here
+document.getElementById('orderForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const subject = `Commission request: ${f.get('type')} (${f.get('render')})`;
+    const body = `Hi Dannie!\n\nName: ${f.get('name')}\nType: ${f.get('type')}\nRendering: ${f.get('render')}\n\nIdea:\n${f.get('idea')}`;
+    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+});
+
+// footer + hero email links use the same address
+document.querySelectorAll('.email-link, a[aria-label="Email"]').forEach(a => a.href = `mailto:${EMAIL}`);
+
+// header logo → smooth scroll to the very top (no #hash jump)
+document.getElementById('logoTop').addEventListener('click', e => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// ---------- auto-hiding header ----------
+// scroll down → header slides up · cursor near top of window → slides back down
+// (touch screens have no cursor, so scrolling up reveals it there)
+const nav = document.querySelector('.nav');
+const isTouch = matchMedia('(hover: none)').matches;
+let lastY = window.scrollY;
+const HIDE_AFTER = 3000;   // ms the header stays down when you're not at the top
+let hideTimer = null;
+let overNav = false;
+
+const hideNav = () => { clearTimeout(hideTimer); nav.classList.add('nav-hidden'); };
+const showNav = () => {
+    nav.classList.remove('nav-hidden');
+    clearTimeout(hideTimer);
+    // away from the top of the page → slide back up after a few seconds
+    // (paused while the cursor is on the header)
+    if (window.scrollY >= 80 && !overNav) hideTimer = setTimeout(hideNav, HIDE_AFTER);
+};
+nav.addEventListener('mouseenter', () => { overNav = true; clearTimeout(hideTimer); });
+nav.addEventListener('mouseleave', () => { overNav = false; showNav(); });
+
+window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    if (y < 80) { clearTimeout(hideTimer); nav.classList.remove('nav-hidden'); } // always visible at the very top
+    else if (y > lastY + 4) hideNav();           // scrolling down
+    else if (isTouch && y < lastY - 4) showNav(); // scrolling up on phones
+    lastY = y;
+}, { passive: true });
+
+document.addEventListener('mousemove', e => {
+    if (e.clientY < 70 && nav.classList.contains('nav-hidden')) showNav();
+});
+
+document.getElementById('year').textContent = new Date().getFullYear();
+
+// ---------- art lightbox ----------
+// Any .art slot with an <img> inside opens the full, uncropped picture.
+// If the slot sits in a rendering tile, the WHOLE tile (art + heading) is the button.
+// In the expanded view it works like a normal photo viewer:
+//   click to zoom in on that spot · drag to move around · click again to zoom out
+//   scroll wheel / pinch to zoom in and out · Esc, × or clicking outside closes.
+const lightbox = document.createElement('dialog');
+lightbox.className = 'lightbox';
+lightbox.innerHTML =
+    '<div class="lb-stage"><img alt="" draggable="false"></div>' +
+    '<p class="lb-hint">click to zoom · drag to move · scroll to zoom · esc to close</p>' +
+    '<button class="lightbox-close" aria-label="Close">×</button>';
+document.body.appendChild(lightbox);
+const lightboxImg = lightbox.querySelector('img');
+const stage = lightbox.querySelector('.lb-stage');
+
+const CLICK_ZOOM = 2, MAX_ZOOM = 6;
+let s = 1, tx = 0, ty = 0;              // current scale and offset (px)
+
+const render = (animate = true) => {
+    stage.classList.toggle('no-anim', !animate);
+    lightboxImg.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+    stage.classList.toggle('zoomed', s > 1);
+};
+const clamp = () => {                    // never let the drawing slide off its frame
+    const w = stage.clientWidth, h = stage.clientHeight;
+    tx = Math.min(0, Math.max(w - w * s, tx));
+    ty = Math.min(0, Math.max(h - h * s, ty));
+};
+const zoomAt = (next, cx, cy, animate = true) => { // keep the point under (cx, cy) in place
+    next = Math.min(MAX_ZOOM, Math.max(1, next));
+    tx = cx - (cx - tx) * (next / s);
+    ty = cy - (cy - ty) * (next / s);
+    s = next;
+    if (s <= 1.01) { s = 1; tx = 0; ty = 0; }
+    clamp();
+    render(animate);
+};
+const reset = () => { s = 1; tx = 0; ty = 0; render(false); };
+const local = e => {
+    const r = stage.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+};
+
+document.querySelectorAll('.art').forEach(slot => {
+    const img = slot.querySelector('img');
+    if (!img || slot.closest('.card-mature')) return; // keep blurred 18+ previews closed
+    const target = slot.closest('.tile') || slot;
+    target.classList.add('art-zoom');
+    target.setAttribute('role', 'button');
+    target.setAttribute('tabindex', '0');
+    target.setAttribute('aria-label', 'View full image' + (img.alt ? ': ' + img.alt : ''));
+    const open = () => {
+        lightboxImg.src = img.currentSrc || img.src;
+        lightboxImg.alt = img.alt;
+        reset();
+        lightbox.showModal();
+    };
+    target.addEventListener('click', open);
+    target.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+    });
+});
+
+// drag to pan, pinch to zoom
+const pointers = new Map();
+let dragged = false, pinchDist = 0;
+stage.addEventListener('pointerdown', e => {
+    stage.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    dragged = false;
+    if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinchDist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    }
+});
+stage.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    const [px, py] = pointers.get(e.pointerId);
+    const dx = e.clientX - px, dy = e.clientY - py;
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 2) {           // pinch
+        const [a, b] = [...pointers.values()];
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const r = stage.getBoundingClientRect();
+        zoomAt(s * d / pinchDist, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top, false);
+        pinchDist = d;
+        dragged = true;
+        return;
+    }
+    if (!dragged && Math.hypot(dx, dy) < 3) return;
+    dragged = true;
+    if (s > 1) {                         // drag
+        stage.classList.add('dragging');
+        tx += dx; ty += dy;
+        clamp();
+        render(false);
+    }
+});
+const endPointer = e => {
+    pointers.delete(e.pointerId);
+    if (!pointers.size) stage.classList.remove('dragging');
+};
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+
+// click (without dragging) toggles zoom
+stage.addEventListener('click', e => {
+    e.stopPropagation();                 // clicks on the drawing never close the viewer
+    if (dragged) return;
+    if (s > 1) { s = 1; tx = 0; ty = 0; render(); }
+    else zoomAt(CLICK_ZOOM, ...local(e));
+});
+
+// scroll wheel / trackpad zoom towards the cursor
+stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoomAt(s * Math.exp(-e.deltaY * 0.0025), ...local(e), false);
+}, { passive: false });
+
+lightbox.addEventListener('click', () => lightbox.close());
+lightbox.addEventListener('close', reset);
+
+// ---------- 18+ spoiler ----------
+// The mature card's picture is hidden until clicked. Once revealed it slowly
+// covers itself again after 5 seconds (or straight away if clicked again).
+const RESPOILER_AFTER = 5000;
+document.querySelectorAll('.spoiler').forEach(card => {
+    let timer;
+    const set = (on, slow = false) => {
+        clearTimeout(timer);
+        card.classList.toggle('slow-hide', slow);
+        card.classList.toggle('revealed', on);
+        card.setAttribute('aria-pressed', on);
+        card.setAttribute('aria-label', on ? 'Mature content, 18+ only. Click to hide' : 'Mature content, 18+ only. Click to reveal');
+        if (on) timer = setTimeout(() => set(false, true), RESPOILER_AFTER);
+    };
+    const toggle = () => set(!card.classList.contains('revealed'));
+    card.addEventListener('click', toggle);
+    card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+    });
+});
