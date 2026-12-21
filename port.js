@@ -287,17 +287,19 @@ matchMedia('(min-width: 641px)').addEventListener('change', e => { if (e.matches
 
 // ---------- phones: neon shows up by itself every 5–8 seconds ----------
 if (matchMedia('(hover: none)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // each round picks a length of 5–8 s: the glow stays on that long, then rests just as long
+    // one shared rhythm: each round picks a length of 5–8 s; the glow stays on that long,
+    // then rests just as long. The header logo leads, the other glows follow a little later.
     const nextIn = () => 5000 + Math.random() * 3000;
-    [document.querySelector('.nav .logo'), document.querySelector('.hero-pill'), document.querySelector('.foot-tag')]
-        .filter(Boolean)
-        .forEach(el => {
-            const pulse = () => {
-                const length = nextIn();
-                el.classList.add('neon-on');
-                setTimeout(() => el.classList.remove('neon-on'), length);
-                setTimeout(pulse, length * 2);
-            };
-            setTimeout(pulse, nextIn());         // each one starts at its own random time
+    const FOLLOW_DELAY = 1600;                   // ms between the header and each next element
+    const glowers = [document.querySelector('.nav .logo'), document.querySelector('.hero-pill'), document.querySelector('.foot-tag')]
+        .filter(Boolean);
+    const pulse = () => {
+        const length = nextIn();
+        glowers.forEach((el, i) => {
+            setTimeout(() => el.classList.add('neon-on'), i * FOLLOW_DELAY);
+            setTimeout(() => el.classList.remove('neon-on'), i * FOLLOW_DELAY + length);
         });
+        setTimeout(pulse, length * 2);
+    };
+    setTimeout(pulse, nextIn());
 }

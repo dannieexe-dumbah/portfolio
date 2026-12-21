@@ -610,6 +610,11 @@ html { interpolate-size: allow-keywords; }
 .touch .nav .logo, .touch .nav .logo span, .touch .pill-label, .touch .foot-tag .neon-text {
     transition: color .9s ease, filter .9s ease;
 }
+/* the gradient keeps flowing the whole time (hidden while the text is solid),
+   so switching the glow off is a pure fade — no snap back to the start */
+.touch .nav .logo, .touch .pill-label, .touch .foot-tag .neon-text {
+    animation: flow-up 1.8s linear infinite;
+}
 .touch .hero-pill { transition: box-shadow .9s ease; }
 .nav .logo.neon-on, .nav .logo.neon-on span { color: transparent; }
 .nav .logo.neon-on {
