@@ -23,7 +23,19 @@
         <li><a href="#sheet">prices</a></li>
         <li><a href="#info">policies</a></li>
     </ul>
-    <span class="status"><i></i> commissions open</span>
+    <span class="status"><i></i> <span><span class="status-long">commissions</span><span class="status-short">comms</span> open</span></span>
+    <!-- phones only: menu button (three lines that turn into an ×) + drop-down menu -->
+    <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+        <span></span><span></span><span></span>
+    </button>
+    <div class="mobile-menu" id="mobileMenu">
+        <ul>
+            <li><a href="#comms"><small>01</small>comms</a></li>
+            <li><a href="#rendering"><small>02</small>rendering</a></li>
+            <li><a href="#sheet"><small>03</small>prices</a></li>
+            <li><a href="#info"><small>04</small>policies</a></li>
+        </ul>
+    </div>
 </nav>
 
 <!-- ============ INTRODUCTION ============ -->
@@ -92,7 +104,7 @@
                 <div class="card-body">
                     <h3>Backgrounds</h3>
                     <p>Rooms, streets, skies and little worlds — on their own, or as an add-on to give your character a home.</p>
-                    <div class="tags"><span>simple bg</span><span>detailed scene</span><span>add-on</span></div>
+                    <div class="tags"><span>simple bg</span><span>complex scene</span><span>add-on</span></div>
                 </div>
             </article>
 
@@ -169,11 +181,11 @@
             <div class="order-top">
                 <div class="order-text">
                     <h2>Commission Sheet</h2>
-                    <p>Prices are a starting point — complex designs, extra props or heavy detail may cost a little more. All prices in USD.</p>
+                    <p>Prices are a starting point — complex designs, extra props or heavy detail may cost a little more. Every piece comes with a plain background. All prices in USD.</p>
                     <ol class="steps">
                         <li><b>1</b>Send a request below or via email / VGen</li>
                         <li><b>2</b>I confirm &amp; send a quote</li>
-                        <li><b>3</b>Payment, then sketch → final</li>
+                        <li><b>3</b>Lineart → 50% · final → 50%</li>
                     </ol>
                 </div>
                 <div class="order-art art" data-label="comm sheet piece">
@@ -188,10 +200,10 @@
                         <tr><th></th><th>lineart</th><th>solid / simple</th><th>fully rendered</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td>Headshot / bust</td><td>$15</td><td>$25</td><td>$40</td></tr>
-                        <tr><td>Half body</td><td>$25</td><td>$40</td><td>$65</td></tr>
-                        <tr><td>Full body</td><td>$35</td><td>$55</td><td>$90</td></tr>
-                        <tr><td>Chibi</td><td>$12</td><td>$18</td><td>$28</td></tr>
+                        <tr><td>Headshot / bust</td><td>$4</td><td>$8</td><td>$23</td></tr>
+                        <tr><td>Half body</td><td>$6</td><td>$15</td><td>$28</td></tr>
+                        <tr><td>Full body</td><td>$10</td><td>$25</td><td>$40</td></tr>
+                        <tr><td>Chibi</td><td>$7</td><td>$12</td><td>$18</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -199,8 +211,8 @@
             <div class="addons">
                 <h3>add-ons</h3>
                 <ul>
-                    <li><span>Simple background</span><b>+$15</b></li>
-                    <li><span>Detailed background</span><b>+$40</b></li>
+                    <li><span>Simple background<sup>*</sup></span><b>+$5–10</b></li>
+                    <li><span>Complex background<sup>*</sup></span><b>+$10 &amp; up</b></li>
                     <li><span>Extra character</span><b>+80%</b></li>
                     <li><span>Furry / anthro</span><b>same price</b></li>
                     <li><span>NSFW (18+)</span><b>+30%</b></li>
@@ -208,6 +220,17 @@
                     <li><span>Commercial use</span><b>×2</b></li>
                     <li><span>Rush (under 1 week)</span><b>+50%</b></li>
                 </ul>
+                <p class="addons-note"><span class="star">*</span> Background add-ons are for adding a background to a character piece. Want just a background? See background-only commissions below.</p>
+            </div>
+
+            <div class="bg-only">
+                <div class="bg-only-text">
+                    <h3>background-only commissions</h3>
+                </div>
+                <div class="bg-only-prices">
+                    <div><span>simple</span><b>$5–10</b></div>
+                    <div><span>complex</span><b>$20–60</b></div>
+                </div>
             </div>
 
             <form class="order-form" id="orderForm">
@@ -239,14 +262,14 @@
 <footer class="footer section-ink" id="info">
     <div class="wrap">
         <div class="foot-head">
-            <p class="foot-tag"><span class="star">*</span> please read before commissioning</p>
+            <p class="foot-tag"><span class="star neon-text">*</span> <span class="neon-text">please read before commissioning</span></p>
         </div>
 
         <div class="policies">
             <details class="policy" open>
                 <summary>Terms &amp; Conditions</summary>
                 <ul>
-                    <li>Payment is upfront via PayPal. Pieces over $100 can be split 50/50.</li>
+                    <li>Payment is via PayPal in two halves: 50% after you see the lineart, and the other 50% once the piece is complete.</li>
                     <li>No refunds once the sketch has been started.</li>
                     <li>Turnaround is usually 2–4 weeks; I'll keep you updated.</li>
                     <li>Up to 2 free revisions at sketch stage; small fixes only after colouring.</li>

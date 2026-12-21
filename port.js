@@ -18,6 +18,21 @@ document.getElementById('orderForm').addEventListener('submit', e => {
     window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 });
 
+// "Background only" has no lineart option → hide it from the rendering dropdown
+// (and switch to Solid / simple if Lineart was picked). It comes back for other types.
+const orderForm = document.getElementById('orderForm');
+const typeSelect = orderForm.elements.type;
+const renderSelect = orderForm.elements.render;
+const lineartOption = [...renderSelect.options].find(o => o.value === 'Lineart');
+const syncRenderOptions = () => {
+    const bgOnly = typeSelect.value === 'Background only';
+    lineartOption.hidden = bgOnly;
+    lineartOption.disabled = bgOnly;   // disabled too, for browsers that ignore hidden <option>s
+    if (bgOnly && renderSelect.value === 'Lineart') renderSelect.value = 'Solid / simple';
+};
+typeSelect.addEventListener('change', syncRenderOptions);
+syncRenderOptions();
+
 // footer + hero email links use the same address
 document.querySelectorAll('.email-link, a[aria-label="Email"]').forEach(a => a.href = `mailto:${EMAIL}`);
 
@@ -37,7 +52,10 @@ const HIDE_AFTER = 3000;   // ms the header stays down when you're not at the to
 let hideTimer = null;
 let overNav = false;
 
-const hideNav = () => { clearTimeout(hideTimer); nav.classList.add('nav-hidden'); };
+const hideNav = () => {
+    if (nav.classList.contains('menu-open')) return; // keep the header down while the menu is open
+    clearTimeout(hideTimer); nav.classList.add('nav-hidden');
+};
 const showNav = () => {
     nav.classList.remove('nav-hidden');
     clearTimeout(hideTimer);
@@ -188,20 +206,98 @@ lightbox.addEventListener('close', reset);
 // ---------- 18+ spoiler ----------
 // The mature card's picture is hidden until clicked. Once revealed it slowly
 // covers itself again after 5 seconds (or straight away if clicked again).
+// The 5 seconds only count while the cursor is off the card.
 const RESPOILER_AFTER = 5000;
 document.querySelectorAll('.spoiler').forEach(card => {
-    let timer;
+    // the countdown pauses while the cursor is on the card and resumes when it leaves
+    let timer, remaining = 0, startedAt = 0, hovering = false;
+    const startCountdown = () => {
+        clearTimeout(timer);
+        startedAt = Date.now();
+        timer = setTimeout(() => set(false, true), remaining);
+    };
     const set = (on, slow = false) => {
         clearTimeout(timer);
         card.classList.toggle('slow-hide', slow);
         card.classList.toggle('revealed', on);
         card.setAttribute('aria-pressed', on);
         card.setAttribute('aria-label', on ? 'Mature content, 18+ only. Click to hide' : 'Mature content, 18+ only. Click to reveal');
-        if (on) timer = setTimeout(() => set(false, true), RESPOILER_AFTER);
+        remaining = on ? RESPOILER_AFTER : 0;
+        if (on && !hovering) startCountdown();
     };
+    // (mouse only: on phones a tap isn't a hover, so the timer just runs)
+    card.addEventListener('pointerenter', e => {
+        if (e.pointerType !== 'mouse') return;
+        hovering = true;
+        if (remaining > 0) { clearTimeout(timer); remaining = Math.max(0, remaining - (Date.now() - startedAt)); }
+    });
+    card.addEventListener('pointerleave', e => {
+        if (e.pointerType !== 'mouse') return;
+        hovering = false;
+        if (card.classList.contains('revealed') && remaining > 0) startCountdown();
+    });
     const toggle = () => set(!card.classList.contains('revealed'));
     card.addEventListener('click', toggle);
     card.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
     });
 });
+
+// ---------- phones: focus follows scrolling ----------
+// Touch screens have no hover, so whichever tile/card sits in the middle of the
+// screen gets the same "in focus" look (ring + others softly faded) as you scroll.
+// Text that says "click" also becomes "tap".
+if (matchMedia('(hover: none)').matches) {
+    const groups = [...document.querySelectorAll('.bento, .cards')].map(g => [...g.children]);
+    let queued = false;
+    const updateFocus = () => {
+        queued = false;
+        const mid = innerHeight / 2;
+        groups.forEach(items => {
+            const current = items.find(el => {
+                const r = el.getBoundingClientRect();
+                return r.top < mid && r.bottom > mid;
+            });
+            items.forEach(el => el.classList.toggle('in-focus', el === current));
+        });
+    };
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(updateFocus); } }, { passive: true });
+    addEventListener('resize', updateFocus);
+    updateFocus();
+
+    document.querySelectorAll('.spoiler-hint').forEach(el => el.textContent = 'tap to reveal');
+    const hint = document.querySelector('.lb-hint');
+    if (hint) hint.textContent = 'tap to zoom · drag to move · pinch to zoom · tap outside to close';
+    document.documentElement.classList.add('touch');
+}
+
+// ---------- phones: menu ----------
+const menuBtn = document.querySelector('.menu-btn');
+const setMenu = open => {
+    nav.classList.toggle('menu-open', open);
+    menuBtn.setAttribute('aria-expanded', open);
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    if (open) { clearTimeout(hideTimer); nav.classList.remove('nav-hidden'); }
+};
+menuBtn.addEventListener('click', e => { e.stopPropagation(); setMenu(!nav.classList.contains('menu-open')); });
+document.querySelectorAll('.mobile-menu a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+document.addEventListener('click', e => { if (!nav.contains(e.target)) setMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+matchMedia('(min-width: 641px)').addEventListener('change', e => { if (e.matches) setMenu(false); });
+
+// ---------- phones: neon shows up by itself every 5–8 seconds ----------
+if (matchMedia('(hover: none)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // each round picks a length of 5–8 s: the glow stays on that long, then rests just as long
+    const nextIn = () => 5000 + Math.random() * 3000;
+    [document.querySelector('.nav .logo'), document.querySelector('.hero-pill'), document.querySelector('.foot-tag')]
+        .filter(Boolean)
+        .forEach(el => {
+            const pulse = () => {
+                const length = nextIn();
+                el.classList.add('neon-on');
+                setTimeout(() => el.classList.remove('neon-on'), length);
+                setTimeout(pulse, length * 2);
+            };
+            setTimeout(pulse, nextIn());         // each one starts at its own random time
+        });
+}

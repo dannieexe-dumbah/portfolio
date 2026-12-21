@@ -125,6 +125,7 @@ section { padding: clamp(64px, 9vw, 110px) 0; }
     display: inline-flex; align-items: center; gap: 10px; white-space: nowrap;
 }
 .status i { width: 10px; height: 10px; flex-shrink: 0; transform: translateY(1.5px); border-radius: 50%; background: #A6E08C; box-shadow: 0 0 3px rgba(166,224,140,.75); animation: blink 1.4s infinite; }
+.status-short { display: none; }
 @keyframes blink { 50% { opacity: .2; } }
 
 /* ================= HERO ================= */
@@ -201,7 +202,7 @@ section { padding: clamp(64px, 9vw, 110px) 0; }
     transition: transform .3s ease, box-shadow .3s ease, outline-color .3s ease, outline-offset .3s ease,
                 opacity .4s ease, filter .35s ease;
 }
-.card:is(:hover, :focus-visible) {
+.card:is(:hover, :focus-visible, .in-focus) {
     transform: translate(-3px, -3px); box-shadow: 10px 10px 0 var(--soft-deep);
     outline-color: var(--ink); outline-offset: 6px;
 }
@@ -212,8 +213,8 @@ section { padding: clamp(64px, 9vw, 110px) 0; }
     background: color-mix(in srgb, var(--soft) 10%, transparent);
     opacity: 0; transition: opacity .4s ease;
 }
-.cards:has(.card:is(:hover, :focus-visible)) .card:not(:hover, :focus-visible)::after { opacity: 1; }
-.cards:has(.card:is(:hover, :focus-visible)) .card:not(:hover, :focus-visible) { filter: saturate(.75); }
+.cards:has(.card:is(:hover, :focus-visible, .in-focus)) .card:not(:hover, :focus-visible, .in-focus)::after { opacity: 1; }
+.cards:has(.card:is(:hover, :focus-visible, .in-focus)) .card:not(:hover, :focus-visible, .in-focus) { filter: saturate(.75); }
 
 /* 18+ card is hidden behind a spoiler until clicked (click again to hide) */
 /* only the picture is hidden; the text stays readable */
@@ -246,7 +247,7 @@ section { padding: clamp(64px, 9vw, 110px) 0; }
     padding: 2px 12px; border-radius: 999px;
     transition: background .25s, color .25s;
 }
-.spoiler:is(:hover, :focus-visible) .spoiler-hint { background: var(--accent); color: var(--ink); }
+.spoiler:is(:hover, :focus-visible, .in-focus) .spoiler-hint { background: var(--accent); color: var(--ink); }
 .card-art { aspect-ratio: 1 / .85; }
 .card-body { padding: 20px 20px 22px; margin-top: -24px; background: var(--ink); border-radius: var(--radius) var(--radius) 0 0; position: relative; flex: 1; }
 .card h3 { font-size: 1.1rem; color: var(--accent); margin-bottom: 8px; }
@@ -343,6 +344,28 @@ section { padding: clamp(64px, 9vw, 110px) 0; }
 .addons ul { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .addons li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--cream) 14%, transparent); font-size: .85rem; }
 .addons b { font-weight: 600; color: var(--accent); }
+.addons sup { color: var(--accent); font-weight: 600; margin-left: 1px; }
+.addons-note { margin-top: 12px; font-size: .85rem; font-weight: 300; opacity: .8; line-height: 1.6; }
+.addons-note .star { color: var(--accent); font-weight: 600; font-size: 1em; font-family: inherit; display: inline; margin: 0; vertical-align: baseline; transform: none; }
+
+/* background-only callout: stands out from the add-ons */
+.bg-only {
+    margin-top: 0; padding: 22px 26px;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--accent) 12%, var(--ink-2));
+    border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.bg-only-text { flex: 1 1 320px; }
+.bg-only h3 { font-size: 1.3rem; color: var(--accent); }
+.bg-only-prices { display: flex; gap: 12px; }
+.bg-only-prices div {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    min-width: 120px; padding: 10px 18px; border-radius: 14px;
+    background: var(--ink);
+}
+.bg-only-prices span { font-family: var(--f-pixel); font-size: .9rem; color: color-mix(in srgb, var(--cream) 70%, transparent); }
+.bg-only-prices b { font-family: var(--f-display); font-size: 1.5rem; font-weight: 400; color: var(--accent); }
 
 .order-form { background: var(--soft); color: var(--ink); border-radius: 16px; padding: 18px; display: grid; gap: 10px; }
 .form-hint { font-size: .9rem; font-weight: 500; }
@@ -366,6 +389,18 @@ section { padding: clamp(64px, 9vw, 110px) 0; }
 .footer { padding: clamp(56px, 8vw, 90px) 0 32px; }
 .foot-head { margin-bottom: 32px; }
 .foot-tag { font-family: var(--f-pixel); font-size: clamp(1.5rem, 3.4vw, 2.2rem); line-height: 1.2; color: var(--accent); display: inline-flex; align-items: center; gap: 12px; }
+/* same sage neon as the header logo: gradient flows up through the letters on hover */
+.foot-tag .neon-text {
+    background-image: linear-gradient(to top, #C8DDB8, #8FBF7A, #F7F4EE, #A9D38F, #C8DDB8);
+    background-size: 100% 2.4em; background-repeat: repeat-y;
+    -webkit-background-clip: text; background-clip: text;
+    transition: filter .3s ease;
+}
+.foot-tag:hover .neon-text {
+    color: transparent;
+    animation: flow-up 1.8s linear infinite;
+    filter: drop-shadow(0 0 1px rgba(200,221,184,.9)) drop-shadow(0 0 2.5px rgba(143,191,122,.35));
+}
 
 .policies { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
 .policy { background: var(--ink-2); border-radius: var(--radius); padding: 22px; border: 1px solid color-mix(in srgb, var(--cream) 8%, transparent); }
@@ -453,7 +488,37 @@ html { interpolate-size: allow-keywords; }
     .tile-text { padding: 26px; }
     .tile-frame { min-height: 360px; }
     .order-form .row { grid-template-columns: 1fr; }
+
+    /* header: smaller logo + compact "comms open" pill so nothing runs off the screen */
+    .nav { padding: 14px var(--gutter); gap: 10px; }
+    .nav .logo { font-size: 1.45rem; }
+    .status { font-size: .9rem; padding: 7px 12px; gap: 7px; }
+    .status i { width: 8px; height: 8px; transform: translateY(1px); }
+    .status-long { display: none; }
+    .status-short { display: inline; }
+
+    /* price table fits the screen instead of scrolling sideways */
+    .price-table { min-width: 0; table-layout: fixed; }
+    .price-table th { font-size: .78rem; padding: 4px 4px; line-height: 1.2; }
+    .price-table th:first-child { width: 31%; }
+    .price-table td { padding: 11px 4px; font-size: .92rem; }
+    .price-table td:first-child { font-size: .85rem; padding-left: 12px; line-height: 1.25; }
+    .order-card { padding: 22px 16px; box-shadow: 6px 6px 0 var(--soft-deep); }
+    .order-top { gap: 22px; }
+
+    /* background-only box stacks neatly */
+    .bg-only { padding: 18px; }
+    .bg-only-prices { width: 100%; }
+    .bg-only-prices div { flex: 1; min-width: 0; }
+
+    /* the hero art bar shouldn't poke past the edges */
+    .hero-visual { max-width: 300px; }
+
+    /* focus ring sits a bit closer so it doesn't touch the screen edge */
+    .card:is(:hover, :focus-visible, .in-focus) { outline-offset: 4px; }
 }
+/* phones: tiles say "tap" instead of "click" */
+.touch .art-zoom::before { content: 'tap to expand'; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
     .reveal { opacity: 1; transform: none; }
@@ -467,15 +532,22 @@ html { interpolate-size: allow-keywords; }
     outline: 2px solid transparent; outline-offset: 0;
     transition: outline-color .3s ease, outline-offset .3s ease, opacity .4s ease, filter .35s ease, transform .7s ease;
 }
-.bento .tile:is(:hover, :focus-visible) { outline-color: var(--accent); outline-offset: 5px; }
-.bento:has(.tile:is(:hover, :focus-visible)) .tile:not(:hover, :focus-visible) {
-    opacity: .45; filter: saturate(.6);
+.bento .tile:is(:hover, :focus-visible, .in-focus) { outline-color: var(--accent); outline-offset: 5px; }
+@media (max-width: 640px) { .bento .tile:is(:hover, :focus-visible, .in-focus) { outline-offset: 3px; } }
+/* same soft fade as the What I Draw cards: a faint wash (here in the dark
+   section colour) plus slightly muted colour, nothing see-through */
+.bento .tile::after {
+    content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+    opacity: 0; transition: opacity .4s ease;
 }
+.bento:has(.tile:is(:hover, :focus-visible, .in-focus)) .tile:not(:hover, :focus-visible, .in-focus)::after { opacity: 1; }
+.bento:has(.tile:is(:hover, :focus-visible, .in-focus)) .tile:not(:hover, :focus-visible, .in-focus) { filter: saturate(.75); }
 
 /* ---------- art lightbox ---------- */
 .art-zoom { cursor: pointer; }
 .art-zoom img { transition: transform .5s ease; }
-.art-zoom:is(:hover, :focus-visible) img { transform: scale(1.03); }
+.art-zoom:is(:hover, :focus-visible, .in-focus) img { transform: scale(1.03); }
 .art-zoom:not(.tile):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .art-zoom::before {
     content: 'click to expand';
@@ -486,7 +558,7 @@ html { interpolate-size: allow-keywords; }
     opacity: 0; transform: translateY(4px);
     transition: opacity .25s, transform .25s;
 }
-.art-zoom:is(:hover, :focus-visible)::before { opacity: 1; transform: none; }
+.art-zoom:is(:hover, :focus-visible, .in-focus)::before { opacity: 1; transform: none; }
 
 .lightbox {
     border: 0; padding: 0; background: transparent;
@@ -530,3 +602,93 @@ html { interpolate-size: allow-keywords; }
     .lightbox[open] { animation: none; }
     .art-zoom img, .lightbox img, .bento .tile { transition: none; }
 }
+
+/* ================= PHONES: auto neon =================
+   No hover on touch screens, so JS adds .neon-on to the logo, the
+   "commission me" pill and the footer headline every 5–8 seconds for a
+   couple of seconds. Colour + glow fade in and out instead of snapping. */
+.touch .nav .logo, .touch .nav .logo span, .touch .pill-label, .touch .foot-tag .neon-text {
+    transition: color .9s ease, filter .9s ease;
+}
+.touch .hero-pill { transition: box-shadow .9s ease; }
+.nav .logo.neon-on, .nav .logo.neon-on span { color: transparent; }
+.nav .logo.neon-on {
+    animation: flow-up 1.8s linear infinite;
+    filter: drop-shadow(0 0 1px rgba(200,221,184,.9)) drop-shadow(0 0 2.5px rgba(143,191,122,.35));
+}
+.hero-pill.neon-on { box-shadow: 0 0 4px rgba(166,224,140,.6), 0 0 9px rgba(110,139,100,.35); }
+.hero-pill.neon-on .pill-label {
+    color: transparent;
+    animation: flow-up 1.8s linear infinite;
+    filter: drop-shadow(0 0 1px rgba(247,244,238,.9)) drop-shadow(0 0 2px rgba(217,242,198,.4));
+}
+.foot-tag.neon-on .neon-text {
+    color: transparent;
+    animation: flow-up 1.8s linear infinite;
+    filter: drop-shadow(0 0 1px rgba(200,221,184,.9)) drop-shadow(0 0 2.5px rgba(143,191,122,.35));
+}
+
+/* ================= PHONES: menu ================= */
+.menu-btn, .mobile-menu { display: none; }
+@media (max-width: 640px) {
+    .nav .logo { font-size: 1.3rem; }
+    .status { font-size: .8rem; padding: 6px 10px; gap: 6px; }
+    .nav { gap: 8px; }
+    .nav .status { margin-left: auto; }
+
+    .menu-btn {
+        display: block; position: relative; flex-shrink: 0;
+        width: 38px; height: 38px; border-radius: 12px;
+        background: transparent; color: var(--cream); cursor: pointer;
+        border: 1px solid color-mix(in srgb, var(--cream) 25%, transparent);
+        transition: background .3s ease, border-color .3s ease;
+    }
+    .menu-btn span {
+        position: absolute; left: 10px; width: 16px; height: 2px; border-radius: 2px;
+        background: currentColor;
+        transition: transform .35s ease, opacity .25s ease, top .35s ease;
+    }
+    .menu-btn span:nth-child(1) { top: 12px; }
+    .menu-btn span:nth-child(2) { top: 17.5px; }
+    .menu-btn span:nth-child(3) { top: 23px; }
+    /* open: lines fold into an × */
+    .nav.menu-open .menu-btn { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+    .nav.menu-open .menu-btn span:nth-child(1) { top: 17.5px; transform: rotate(45deg); }
+    .nav.menu-open .menu-btn span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    .nav.menu-open .menu-btn span:nth-child(3) { top: 17.5px; transform: rotate(-45deg); }
+
+    .mobile-menu {
+        display: block;
+        position: absolute; left: 0; right: 0; top: 100%;
+        padding: 6px var(--gutter) 18px;
+        background: var(--ink);
+        border-bottom: 1px solid color-mix(in srgb, var(--cream) 10%, transparent);
+        box-shadow: 0 16px 30px rgba(0,0,0,.25);
+        opacity: 0; visibility: hidden; transform: translateY(-10px);
+        transition: opacity .3s ease, transform .35s ease, visibility 0s linear .35s;
+    }
+    .nav.menu-open .mobile-menu {
+        opacity: 1; visibility: visible; transform: none;
+        transition: opacity .3s ease, transform .35s ease, visibility 0s;
+    }
+    .mobile-menu ul { list-style: none; }
+    .mobile-menu li { border-bottom: 1px solid color-mix(in srgb, var(--cream) 8%, transparent); }
+    .mobile-menu li:last-child { border-bottom: 0; }
+    .mobile-menu a {
+        display: flex; align-items: baseline; gap: 14px;
+        padding: 14px 4px;
+        font-family: var(--f-pixel); font-size: 1.5rem; color: var(--cream);
+        /* items slide in one after another */
+        opacity: 0; transform: translateX(-8px);
+        transition: opacity .3s ease, transform .3s ease, color .3s ease;
+    }
+    .mobile-menu small { font-size: .85rem; color: var(--accent); opacity: .8; }
+    .nav.menu-open .mobile-menu a { opacity: 1; transform: none; }
+    .nav.menu-open .mobile-menu li:nth-child(1) a { transition-delay: .05s; }
+    .nav.menu-open .mobile-menu li:nth-child(2) a { transition-delay: .1s; }
+    .nav.menu-open .mobile-menu li:nth-child(3) a { transition-delay: .15s; }
+    .nav.menu-open .mobile-menu li:nth-child(4) a { transition-delay: .2s; }
+    .mobile-menu a:is(:active, :focus-visible) { color: #C3AEEE; }
+}
+/* very narrow phones: the pill just says "● open" */
+@media (max-width: 380px) { .status-short { display: none; } }
