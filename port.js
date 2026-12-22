@@ -9,13 +9,13 @@ const io = new IntersectionObserver(entries => {
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
 // ---------- commission form → opens an email draft ----------
-const EMAIL = 'you@example.com';   // ← put your commission email here
+const EMAIL = 'flowerskiesmp3@gmail.com';   // commission email (form + email buttons)
 document.getElementById('orderForm').addEventListener('submit', e => {
     e.preventDefault();
     const f = new FormData(e.target);
     const subject = `Commission request: ${f.get('type')} (${f.get('render')})`;
     const body = `Hi Dannie!\n\nName: ${f.get('name')}\nType: ${f.get('type')}\nRendering: ${f.get('render')}\n\nIdea:\n${f.get('idea')}`;
-    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    chooseEmail(subject, body);
 });
 
 // "Background only" has no lineart option → hide it from the rendering dropdown
@@ -33,8 +33,57 @@ const syncRenderOptions = () => {
 typeSelect.addEventListener('change', syncRenderOptions);
 syncRenderOptions();
 
-// footer + hero email links use the same address
-document.querySelectorAll('.email-link, a[aria-label="Email"]').forEach(a => a.href = `mailto:${EMAIL}`);
+// ---------- email chooser ----------
+// Email buttons and the request form open a small popup:
+// open in Gmail (browser) · open in your mail app · copy the address.
+const emailBox = document.createElement('dialog');
+emailBox.className = 'email-box';
+emailBox.innerHTML = `
+    <div class="email-panel">
+        <button class="email-close" type="button" aria-label="Close">×</button>
+        <h3>send me an email</h3>
+        <p class="email-address">${EMAIL}</p>
+        <div class="email-options">
+            <a class="email-opt" data-opt="gmail" target="_blank" rel="noopener">open in Gmail</a>
+            <a class="email-opt" data-opt="app">open in mail app</a>
+            <button class="email-opt" type="button" data-opt="copy">copy address</button>
+        </div>
+    </div>`;
+document.body.appendChild(emailBox);
+const gmailOpt = emailBox.querySelector('[data-opt="gmail"]');
+const appOpt = emailBox.querySelector('[data-opt="app"]');
+const copyOpt = emailBox.querySelector('[data-opt="copy"]');
+
+function chooseEmail(subject = '', body = '') {
+    const q = new URLSearchParams({ view: 'cm', fs: '1', to: EMAIL });
+    if (subject) q.set('su', subject);
+    if (body) q.set('body', body);
+    gmailOpt.href = `https://mail.google.com/mail/?${q}`;
+    const mq = [subject && `subject=${encodeURIComponent(subject)}`, body && `body=${encodeURIComponent(body)}`].filter(Boolean).join('&');
+    appOpt.href = `mailto:${EMAIL}${mq ? '?' + mq : ''}`;
+    copyOpt.textContent = 'copy address';
+    emailBox.showModal();
+}
+
+copyOpt.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(EMAIL); }
+    catch {                                   // older browsers: select-and-copy fallback
+        const t = Object.assign(document.createElement('textarea'), { value: EMAIL });
+        emailBox.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+    }
+    copyOpt.textContent = 'copied ✓';
+    setTimeout(() => emailBox.close(), 900);
+});
+gmailOpt.addEventListener('click', () => emailBox.close());
+appOpt.addEventListener('click', () => setTimeout(() => emailBox.close(), 100));
+emailBox.querySelector('.email-close').addEventListener('click', () => emailBox.close());
+emailBox.addEventListener('click', e => { if (e.target === emailBox) emailBox.close(); });
+
+// footer + hero email links open the chooser (the plain mailto stays as a no-JS fallback)
+document.querySelectorAll('.email-link, a[aria-label="Email"]').forEach(a => {
+    a.href = `mailto:${EMAIL}`;
+    a.addEventListener('click', e => { e.preventDefault(); chooseEmail(); });
+});
 
 // header logo → smooth scroll to the very top (no #hash jump)
 document.getElementById('logoTop').addEventListener('click', e => {
@@ -211,7 +260,7 @@ lightbox.addEventListener('close', reset);
 // covers itself again after 5 seconds (or straight away if clicked again).
 // The 5 seconds only count while the cursor is off the card.
 const RESPOILER_AFTER = 5000;
-document.querySelectorAll('.spoiler').forEach(card => {
+document.querySelectorAll('.spoiler:not(.coming-soon)').forEach(card => { // (the "coming soon" card has nothing to reveal yet)
     // the countdown pauses while the cursor is on the card and resumes when it leaves
     let timer, remaining = 0, startedAt = 0, hovering = false;
     const startCountdown = () => {
@@ -315,7 +364,7 @@ const gallery = document.createElement('dialog');
 gallery.className = 'gallery';
 const chevron = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 gallery.innerHTML = `
-    <div class="gallery-panel">
+    <div class="gallery-panel" tabindex="-1" autofocus>
         <div class="gallery-head">
             <h3></h3><span class="gallery-count"></span>
             <button class="gallery-close" type="button" aria-label="Close gallery">×</button>
@@ -329,12 +378,29 @@ gallery.innerHTML = `
     </div>`;
 document.body.appendChild(gallery);
 const track = gallery.querySelector('.gallery-track');
-if (matchMedia('(hover: none)').matches) gallery.querySelector('.gallery-hint').textContent = 'swipe sideways · tap a piece to see it bigger';
+const galleryHint = gallery.querySelector('.gallery-hint');
+const setGalleryHint = fits => {
+    galleryHint.textContent = isTouch
+        ? (fits ? 'tap a piece to see it bigger' : 'swipe sideways · tap a piece to see it bigger')
+        : (fits ? 'click a piece to see it bigger' : 'scroll sideways · click a piece to see it bigger');
+};
 
 const updateGalleryButtons = () => {
     const max = track.scrollWidth - track.clientWidth - 2;
     gallery.querySelector('[data-dir="-1"]').disabled = track.scrollLeft <= 2;
     gallery.querySelector('[data-dir="1"]').disabled = track.scrollLeft >= max;
+    gallery.classList.toggle('fits', max <= 0);   // nothing to scroll → hide the buttons
+    setGalleryHint(max <= 0);
+    if (isTouch) {                                // phones: the picture in the middle gets focus
+        const mid = track.getBoundingClientRect().left + track.clientWidth / 2;
+        let best = null, bestDist = Infinity;
+        track.querySelectorAll('.gallery-item').forEach(it => {
+            const r = it.getBoundingClientRect();
+            const d = Math.abs(r.left + r.width / 2 - mid);
+            if (d < bestDist) { bestDist = d; best = it; }
+        });
+        track.querySelectorAll('.gallery-item').forEach(it => it.classList.toggle('in-focus', it === best));
+    }
 };
 
 const openGallery = card => {
@@ -359,6 +425,7 @@ const openGallery = card => {
     track.scrollLeft = 0;
     gallery.showModal();
     updateGalleryButtons();
+    requestAnimationFrame(updateGalleryButtons);   // once more after layout settles
 };
 
 document.querySelectorAll('[data-gallery]').forEach(card => {
