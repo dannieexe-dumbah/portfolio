@@ -597,7 +597,7 @@ html { interpolate-size: allow-keywords; }
 }
 .lightbox-close {
     position: fixed; top: 18px; right: 22px;
-    width: 44px; height: 44px; border-radius: 50%;
+    width: 44px; height: 44px; border-radius: 50%; padding: 0;
     border: 1.5px solid color-mix(in srgb, var(--cream) 40%, transparent);
     background: transparent; color: var(--cream);
     font-size: 1.6rem; line-height: 1; cursor: pointer;
@@ -728,12 +728,14 @@ html { interpolate-size: allow-keywords; }
 .gallery::backdrop { background: rgba(45, 42, 53, .94); }
 .gallery-panel { width: min(1140px, 94vw); display: grid; gap: 16px; }
 .gallery-panel:focus { outline: none; }
-.gallery-head { display: flex; align-items: baseline; gap: 14px; }
+.gallery-head { display: flex; align-items: baseline; gap: 10px 14px; }
+.gallery-head h3 { min-width: 0; }
 .gallery-head h3 { font-family: var(--f-display); font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 400; }
 .gallery-count { font-family: var(--f-pixel); font-size: 1rem; color: var(--accent); white-space: nowrap; }
 .gallery-close {
     margin-left: auto; align-self: center;
     width: 42px; height: 42px; border-radius: 50%;
+    flex-shrink: 0; padding: 0; aspect-ratio: 1;   /* stays a circle even next to a long title */
     border: 1.5px solid color-mix(in srgb, var(--cream) 40%, transparent);
     background: transparent; color: var(--cream); font-size: 1.5rem; line-height: 1; cursor: pointer;
     transition: background .25s, color .25s;
@@ -829,7 +831,7 @@ html { interpolate-size: allow-keywords; }
 .email-opt:is(:hover, :focus-visible) { background: var(--accent); color: var(--ink); outline-color: var(--accent); outline-offset: 3px; }
 .email-close {
     position: absolute; top: 12px; right: 12px;
-    width: 34px; height: 34px; border-radius: 50%;
+    width: 34px; height: 34px; border-radius: 50%; padding: 0;
     border: 1px solid color-mix(in srgb, var(--cream) 30%, transparent);
     background: transparent; color: var(--cream); font-size: 1.2rem; line-height: 1; cursor: pointer;
 }
