@@ -124,20 +124,23 @@ const local = e => {
     return [e.clientX - r.left, e.clientY - r.top];
 };
 
+const openLightbox = (src, alt = '') => {
+    lightboxImg.src = src;
+    lightboxImg.alt = alt;
+    reset();
+    lightbox.showModal();
+};
+
 document.querySelectorAll('.art').forEach(slot => {
     const img = slot.querySelector('img');
-    if (!img || slot.closest('.card-mature')) return; // keep blurred 18+ previews closed
+    if (!img || slot.closest('.card-mature')) return;  // keep blurred 18+ previews closed
+    if (slot.closest('[data-gallery]')) return;         // cards with a gallery open that instead
     const target = slot.closest('.tile') || slot;
     target.classList.add('art-zoom');
     target.setAttribute('role', 'button');
     target.setAttribute('tabindex', '0');
     target.setAttribute('aria-label', 'View full image' + (img.alt ? ': ' + img.alt : ''));
-    const open = () => {
-        lightboxImg.src = img.currentSrc || img.src;
-        lightboxImg.alt = img.alt;
-        reset();
-        lightbox.showModal();
-    };
+    const open = () => openLightbox(img.currentSrc || img.src, img.alt);
     target.addEventListener('click', open);
     target.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
@@ -303,3 +306,103 @@ if (matchMedia('(hover: none)').matches && !matchMedia('(prefers-reduced-motion:
     };
     setTimeout(pulse, nextIn());
 }
+
+// ---------- What I Draw: category galleries ----------
+// Clicking a card with data-gallery="name" opens the pictures listed in
+// <template id="gallery-name"> as a row you scroll sideways (wheel, trackpad,
+// drag, swipe or the round buttons). Clicking a picture opens it in the zoom viewer.
+const gallery = document.createElement('dialog');
+gallery.className = 'gallery';
+const chevron = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+gallery.innerHTML = `
+    <div class="gallery-panel">
+        <div class="gallery-head">
+            <h3></h3><span class="gallery-count"></span>
+            <button class="gallery-close" type="button" aria-label="Close gallery">×</button>
+        </div>
+        <div class="gallery-track"></div>
+        <div class="gallery-nav">
+            <button class="gallery-btn" type="button" data-dir="-1" aria-label="Previous pictures">${chevron('M15 18l-6-6 6-6')}</button>
+            <p class="gallery-hint">scroll sideways · click a piece to see it bigger</p>
+            <button class="gallery-btn" type="button" data-dir="1" aria-label="Next pictures">${chevron('M9 6l6 6-6 6')}</button>
+        </div>
+    </div>`;
+document.body.appendChild(gallery);
+const track = gallery.querySelector('.gallery-track');
+if (matchMedia('(hover: none)').matches) gallery.querySelector('.gallery-hint').textContent = 'swipe sideways · tap a piece to see it bigger';
+
+const updateGalleryButtons = () => {
+    const max = track.scrollWidth - track.clientWidth - 2;
+    gallery.querySelector('[data-dir="-1"]').disabled = track.scrollLeft <= 2;
+    gallery.querySelector('[data-dir="1"]').disabled = track.scrollLeft >= max;
+};
+
+const openGallery = card => {
+    const tpl = document.getElementById('gallery-' + card.dataset.gallery);
+    if (!tpl) return;
+    const imgs = [...tpl.content.querySelectorAll('img')];
+    gallery.querySelector('h3').textContent = card.querySelector('h3').textContent;
+    gallery.querySelector('.gallery-count').textContent = `${imgs.length} piece${imgs.length === 1 ? '' : 's'}`;
+    track.innerHTML = '';
+    imgs.forEach(src => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'gallery-item';
+        item.setAttribute('aria-label', 'View bigger: ' + src.alt);
+        const img = src.cloneNode();
+        img.loading = 'lazy';
+        img.draggable = false;
+        item.appendChild(img);
+        item.addEventListener('click', () => { if (!dragMoved) openLightbox(img.currentSrc || img.src, img.alt); });
+        track.appendChild(item);
+    });
+    track.scrollLeft = 0;
+    gallery.showModal();
+    updateGalleryButtons();
+};
+
+document.querySelectorAll('[data-gallery]').forEach(card => {
+    const tpl = document.getElementById('gallery-' + card.dataset.gallery);
+    const n = tpl ? tpl.content.querySelectorAll('img').length : 0;
+    const chip = card.querySelector('.gallery-chip');
+    if (chip) chip.textContent = `view gallery · ${n}`;
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-label', `Open the ${card.querySelector('h3').textContent} gallery`);
+    card.addEventListener('click', () => openGallery(card));
+    card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGallery(card); }
+    });
+});
+
+gallery.querySelectorAll('.gallery-btn').forEach(btn => btn.addEventListener('click', () => {
+    track.scrollBy({ left: Number(btn.dataset.dir) * track.clientWidth * 0.8, behavior: 'smooth' });
+}));
+track.addEventListener('scroll', updateGalleryButtons, { passive: true });
+gallery.querySelector('.gallery-close').addEventListener('click', () => gallery.close());
+gallery.addEventListener('click', e => { if (e.target === gallery) gallery.close(); }); // click outside the panel
+
+// a normal (vertical) mouse wheel scrolls the row sideways
+track.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); track.scrollLeft += e.deltaY; }
+}, { passive: false });
+
+// drag the row with the mouse (touch screens swipe natively)
+let dragStartX = 0, dragStartScroll = 0, dragging = false, dragMoved = false;
+track.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') return;
+    dragging = true; dragMoved = false;
+    dragStartX = e.clientX; dragStartScroll = track.scrollLeft;
+});
+addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - dragStartX;
+    if (!dragMoved && Math.abs(dx) > 5) { dragMoved = true; track.classList.add('dragging'); }
+    if (dragMoved) track.scrollLeft = dragStartScroll - dx;
+});
+addEventListener('pointerup', () => {
+    if (!dragging) return;
+    dragging = false;
+    track.classList.remove('dragging');
+    setTimeout(() => { dragMoved = false; }, 0); // let the click after a drag be ignored first
+});
