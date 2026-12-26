@@ -349,7 +349,7 @@ if (matchMedia('(hover: none)').matches && !matchMedia('(prefers-reduced-motion:
     // then rests just as long. The header logo leads, the other glows follow a little later.
     const nextIn = () => 5000 + Math.random() * 3000;
     const FOLLOW_DELAY = 1600;                   // ms between the header and each next element
-    const glowers = [document.querySelector('.nav .logo'), document.querySelector('.hero-pill'), document.querySelector('.foot-tag')]
+    const glowers = [document.querySelector('.nav .logo'), document.querySelector('.hero-pill'), document.querySelector('.addons-title'), document.querySelector('.foot-tag')]
         .filter(Boolean);
     const pulse = () => {
         const length = nextIn();
