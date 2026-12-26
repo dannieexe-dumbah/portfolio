@@ -14,21 +14,27 @@ document.getElementById('orderForm').addEventListener('submit', e => {
     e.preventDefault();
     const f = new FormData(e.target);
     const subject = `Commission request: ${f.get('type')} (${f.get('render')})`;
-    const body = `Hi Dannie!\n\nName: ${f.get('name')}\nType: ${f.get('type')}\nRendering: ${f.get('render')}\n\nIdea:\n${f.get('idea')}`;
+    const body = `Hi Danya!\n\nName: ${f.get('name')}\nType: ${f.get('type')}\nRendering: ${f.get('render')}\n\nIdea:\n${f.get('idea')}`;
     chooseEmail(subject, body);
 });
 
-// "Background only" has no lineart option → hide it from the rendering dropdown
-// (and switch to Solid / simple if Lineart was picked). It comes back for other types.
+// Some types don't come in every finish, so the rendering dropdown only shows what's offered:
+//   Background only → no Lineart · Chibi → Fully rendered only.
+// If the picked finish isn't offered, it switches to the first one that is.
 const orderForm = document.getElementById('orderForm');
 const typeSelect = orderForm.elements.type;
 const renderSelect = orderForm.elements.render;
-const lineartOption = [...renderSelect.options].find(o => o.value === 'Lineart');
+const NOT_OFFERED = { 'Background only': ['Lineart'], 'Chibi': ['Lineart', 'Solid / simple'] };
 const syncRenderOptions = () => {
-    const bgOnly = typeSelect.value === 'Background only';
-    lineartOption.hidden = bgOnly;
-    lineartOption.disabled = bgOnly;   // disabled too, for browsers that ignore hidden <option>s
-    if (bgOnly && renderSelect.value === 'Lineart') renderSelect.value = 'Solid / simple';
+    const off = NOT_OFFERED[typeSelect.value] || [];
+    [...renderSelect.options].forEach(o => {
+        const hide = off.includes(o.value);
+        o.hidden = hide;
+        o.disabled = hide;   // disabled too, for browsers that ignore hidden <option>s
+    });
+    if (renderSelect.selectedOptions[0]?.disabled) {
+        renderSelect.value = [...renderSelect.options].find(o => !o.disabled).value;
+    }
 };
 typeSelect.addEventListener('change', syncRenderOptions);
 syncRenderOptions();

@@ -346,6 +346,12 @@ section { padding: clamp(64px, 9vw, 110px) 0; }
 .price-table td { background: var(--ink-2); padding: 12px 14px; text-align: center; font-weight: 500; }
 .price-table td:first-child { text-align: left; font-family: var(--f-display); font-size: 1rem; border-radius: 12px 0 0 12px; }
 .price-table td:last-child { border-radius: 0 12px 12px 0; color: var(--accent); }
+/* three price tiles in the chibi & background-only box: wrap neatly on small screens */
+.bg-only-prices { flex-wrap: wrap; }
+@media (max-width: 640px) {
+    .bg-only-prices div { flex: 1 1 calc(50% - 6px); }
+    .bg-only-prices div:first-child { flex-basis: 100%; }
+}
 
 .addons h3 { font-size: 1.3rem; margin-bottom: 12px; }
 .addons ul { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
